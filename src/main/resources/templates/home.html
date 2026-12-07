@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <!-- Hero Banner -->
+    <section class="hero-banner mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge bg-light text-primary mb-2 px-3 py-2 rounded-pill">
+                    <i class="fa-solid fa-bolt me-1"></i>Spring Boot GraphQL + AJAX + Thymeleaf
+                </span>
+                <h1 class="h2 fw-bold mb-2">Hệ thống Quản lý Sản phẩm &amp; Danh mục</h1>
+                <p class="mb-0 opacity-90">
+                    Toàn bộ dữ liệu được truy vấn qua <strong>GraphQL API</strong> (<code>/graphql</code>) và render động bằng <strong>jQuery AJAX</strong> trên giao diện <strong>Thymeleaf</strong>.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <div class="bg-white bg-opacity-10 rounded-3 p-3 d-inline-block text-start">
+                    <div class="small text-uppercase opacity-75">Thông tin sinh viên</div>
+                    <div class="fw-bold fs-5">Nguyễn Lê Minh Hiển</div>
+                    <div class="small">MSSV: <span class="badge bg-warning text-dark">24110015</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 1: Tất cả Product có price từ thấp đến cao -->
+    <section class="section-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h2 class="h4 fw-bold mb-1">
+                    <i class="fa-solid fa-arrow-up-short-wide text-primary me-2"></i>
+                    Tất cả sản phẩm (Giá từ thấp đến cao)
+                </h2>
+                <p class="text-muted small mb-0">
+                    Truy vấn GraphQL: <code>query { productsByPriceAsc { ... } }</code>
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span id="priceAscCount" class="badge bg-primary-subtle text-primary fs-6">0 sản phẩm</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="loadProductsByPriceAsc()">
+                    <i class="fa-solid fa-rotate me-1"></i>Tải lại
+                </button>
+            </div>
+        </div>
+
+        <div id="productsPriceAscContainer" class="row g-3">
+            <div class="col-12 text-center py-4 text-muted">
+                <div class="spinner-border text-primary" role="status"></div>
+                <div class="mt-2">Đang tải danh sách sản phẩm...</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: Tất cả Product của 01 Category -->
+    <section class="section-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h2 class="h4 fw-bold mb-1">
+                    <i class="fa-solid fa-filter text-primary me-2"></i>
+                    Sản phẩm theo 01 Danh mục (Category)
+                </h2>
+                <p class="text-muted small mb-0">
+                    Truy vấn GraphQL: <code>query($categoryId: ID!) { productsByCategory(categoryId: $categoryId) { ... } }</code>
+                </p>
+            </div>
+            <span id="categoryProductCount" class="badge bg-info-subtle text-info-emphasis fs-6">0 sản phẩm</span>
+        </div>
+
+        <!-- Category selector pills -->
+        <div id="categoryFilterBar" class="d-flex flex-wrap gap-2 mb-4">
+            <span class="text-muted small">Đang tải danh mục...</span>
+        </div>
+
+        <div id="selectedCategoryHeading" class="mb-3 fw-semibold text-secondary"></div>
+
+        <div id="productsByCategoryContainer" class="row g-3">
+            <div class="col-12 text-center py-4 text-muted">Chọn một danh mục để xem sản phẩm</div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+    function buildProductCard(p) {
+        const discountBadge = p.discount > 0
+            ? `<span class="badge bg-danger position-absolute top-0 end-0 m-2">-${p.discount}%</span>`
+            : '';
+        const statusBadge = p.status === 1
+            ? `<span class="badge bg-success-subtle text-success">Còn bán</span>`
+            : `<span class="badge bg-secondary-subtle text-secondary">Ngừng bán</span>`;
+        const catName = p.category ? escapeHtml(p.category.categoryName) : 'Chưa phân loại';
+
+        return `
+            <div class="col-sm-6 col-md-4 col-lg-3">
+                <div class="product-card d-flex flex-column">
+                    <div class="product-img-wrap">
+                        <img src="${escapeHtml(resolveImageUrl(p.images))}" alt="${escapeHtml(p.productName)}"
+                             onerror="this.src='https://placehold.co/400x300/e2e8f0/475569?text=No+Image'">
+                        ${discountBadge}
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-primary-subtle text-primary">${catName}</span>
+                            ${statusBadge}
+                        </div>
+                        <h3 class="h6 fw-bold mb-1 text-truncate" title="${escapeHtml(p.productName)}">
+                            ${escapeHtml(p.productName)}
+                        </h3>
+                        <p class="text-muted small mb-2 flex-grow-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                            ${escapeHtml(p.description)}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-end pt-2 border-top">
+                            <span class="price-tag">${formatVND(p.unitPrice)}</span>
+                            <small class="text-muted">SL: <strong>${p.quantity}</strong></small>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    function loadProductsByPriceAsc() {
+        const query = `
+            query {
+                productsByPriceAsc {
+                    productId
+                    productName
+                    quantity
+                    unitPrice
+                    images
+                    description
+                    discount
+                    status
+                    category {
+                        categoryId
+                        categoryName
+                    }
+                }
+            }
+        `;
+        graphqlRequest(query).then(data => {
+            const list = data.productsByPriceAsc || [];
+            $('#priceAscCount').text(`${list.length} sản phẩm`);
+            const $container = $('#productsPriceAscContainer');
+            $container.empty();
+            if (list.length === 0) {
+                $container.html('<div class="col-12 text-center py-4 text-muted">Chưa có sản phẩm nào.</div>');
+                return;
+            }
+            list.forEach(p => $container.append(buildProductCard(p)));
+        }).catch(err => {
+            showToast(err.message, 'error');
+        });
+    }
+
+    function loadCategoriesForHome() {
+        const query = `
+            query {
+                categories {
+                    categoryId
+                    categoryName
+                    icon
+                }
+            }
+        `;
+        graphqlRequest(query).then(data => {
+            const cats = data.categories || [];
+            const $bar = $('#categoryFilterBar');
+            $bar.empty();
+            if (cats.length === 0) {
+                $bar.html('<span class="text-muted">Chưa có danh mục nào.</span>');
+                return;
+            }
+            cats.forEach((c, idx) => {
+                const iconHtml = (c.icon && c.icon.includes('fa-'))
+                    ? `<i class="${escapeHtml(c.icon)} me-1"></i>`
+                    : `<i class="fa-solid fa-tag me-1"></i>`;
+                const btn = $(`
+                    <button type="button" class="btn btn-outline-primary category-pill ${idx === 0 ? 'active' : ''}"
+                            data-id="${c.categoryId}" data-name="${escapeHtml(c.categoryName)}">
+                        ${iconHtml}${escapeHtml(c.categoryName)}
+                    </button>
+                `);
+                btn.on('click', function () {
+                    $('#categoryFilterBar .category-pill').removeClass('active');
+                    $(this).addClass('active');
+                    loadProductsByCategory($(this).data('id'), $(this).data('name'));
+                });
+                $bar.append(btn);
+            });
+            // Load first category automatically
+            loadProductsByCategory(cats[0].categoryId, cats[0].categoryName);
+        }).catch(err => {
+            showToast(err.message, 'error');
+        });
+    }
+
+    function loadProductsByCategory(categoryId, categoryName) {
+        $('#selectedCategoryHeading').html(
+            `Đang hiển thị sản phẩm thuộc danh mục: <span class="text-primary">${escapeHtml(categoryName)}</span>`
+        );
+        const $container = $('#productsByCategoryContainer');
+        $container.html('<div class="col-12 text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Đang tải...</div>');
+
+        const query = `
+            query($categoryId: ID!) {
+                productsByCategory(categoryId: $categoryId) {
+                    productId
+                    productName
+                    quantity
+                    unitPrice
+                    images
+                    description
+                    discount
+                    status
+                    category {
+                        categoryId
+                        categoryName
+                    }
+                }
+            }
+        `;
+        graphqlRequest(query, { categoryId: categoryId }).then(data => {
+            const list = data.productsByCategory || [];
+            $('#categoryProductCount').text(`${list.length} sản phẩm`);
+            $container.empty();
+            if (list.length === 0) {
+                $container.html('<div class="col-12 text-center py-4 text-muted">Danh mục này chưa có sản phẩm nào.</div>');
+                return;
+            }
+            list.forEach(p => $container.append(buildProductCard(p)));
+        }).catch(err => {
+            showToast(err.message, 'error');
+        });
+    }
+
+    $(document).ready(function () {
+        loadProductsByPriceAsc();
+        loadCategoriesForHome();
+    });
+</script>
+</body>
+</html>
