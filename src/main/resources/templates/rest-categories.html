@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+
+<head th:replace="~{fragments/layout :: head('REST API Category CRUD (Mục 4)')}"></head>
+
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div class="section-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <span class="badge bg-success-subtle text-success mb-1">Mục 4 &bull; RESTful API + AJAX</span>
+                <h1 class="h4 fw-bold mb-1">
+                    <i class="fa-solid fa-layer-group text-primary me-2"></i>CRUD Bảng Category (REST API + AJAX)
+                </h1>
+                <p class="text-muted small mb-0">
+                    Endpoint: <code>GET /api/category</code>, <code>POST /api/category/addCategory</code>,
+                    <code>PUT /api/category/updateCategory</code>, <code>DELETE /api/category/deleteCategory</code>
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/swagger-ui/index.html" target="_blank" class="btn btn-outline-success">
+                    <i class="fa-solid fa-book-open me-1"></i>Swagger 3
+                </a>
+                <button class="btn btn-primary" onclick="openRestCreateCategoryModal()">
+                    <i class="fa-solid fa-plus me-1"></i>Thêm Category AJAX
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 90px;">ID</th>
+                    <th style="width: 100px;">Icon</th>
+                    <th>Tên danh mục (categoryName)</th>
+                    <th style="width: 160px;" class="text-center">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody id="restCategoryTableBody">
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">Đang tải dữ liệu từ /api/category...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm / Sửa Category (REST API Multipart) -->
+<div class="modal fade" id="restCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="restCategoryForm" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="restCategoryModalTitle">Thêm Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="restCatId" name="categoryId">
+                    <div class="mb-3">
+                        <label for="restCatName" class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="restCatName" name="categoryName" required placeholder="Nhập tên danh mục...">
+                    </div>
+                    <div class="mb-3">
+                        <label for="restCatIconText" class="form-label fw-semibold">Icon (FontAwesome class hoặc URL)</label>
+                        <input type="text" class="form-control" id="restCatIconText" name="iconText" placeholder="VD: fa-solid fa-laptop">
+                    </div>
+                    <div class="mb-3">
+                        <label for="restCatIconFile" class="form-label fw-semibold">Hoặc upload file ảnh Icon</label>
+                        <input type="file" class="form-control" id="restCatIconFile" name="icon" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu lại
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+    let restCatModal;
+
+    function loadRestCategories() {
+        $.ajax({
+            url: '/api/category',
+            type: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                const list = res.body || [];
+                const $tbody = $('#restCategoryTableBody');
+                $tbody.empty();
+                if (list.length === 0) {
+                    $tbody.html('<tr><td colspan="4" class="text-center py-4 text-muted">Chưa có danh mục nào.</td></tr>');
+                    return;
+                }
+                list.forEach(c => {
+                    const tr = $(`
+                        <tr>
+                            <td class="fw-semibold">#${c.categoryId}</td>
+                            <td>${renderIconHtml(c.icon)}</td>
+                            <td class="fw-semibold">${escapeHtml(c.categoryName)}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-warning me-1 btn-edit" title="Sửa">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-delete" title="Xóa">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                    tr.find('.btn-edit').on('click', () => openRestEditCategoryModal(c));
+                    tr.find('.btn-delete').on('click', () => deleteRestCategory(c.categoryId, c.categoryName));
+                    $tbody.append(tr);
+                });
+            },
+            error: function () {
+                showToast('Không thể tải danh sách Category từ REST API', 'error');
+            }
+        });
+    }
+
+    function openRestCreateCategoryModal() {
+        $('#restCategoryModalTitle').text('Thêm Category (REST API)');
+        $('#restCatId').val('');
+        $('#restCatName').val('');
+        $('#restCatIconText').val('fa-solid fa-folder');
+        $('#restCatIconFile').val('');
+        restCatModal.show();
+    }
+
+    function openRestEditCategoryModal(c) {
+        $('#restCategoryModalTitle').text('Cập nhật Category #' + c.categoryId);
+        $('#restCatId').val(c.categoryId);
+        $('#restCatName').val(c.categoryName);
+        $('#restCatIconText').val(c.icon || '');
+        $('#restCatIconFile').val('');
+        restCatModal.show();
+    }
+
+    function deleteRestCategory(id, name) {
+        if (!confirm(`Bạn có chắc muốn xóa Category "${name}"?`)) return;
+        $.ajax({
+            url: '/api/category/deleteCategory?categoryId=' + id,
+            type: 'DELETE',
+            dataType: 'json',
+            success: function (res) {
+                showToast(res.message || 'Xóa thành công!');
+                loadRestCategories();
+            },
+            error: function (xhr) {
+                const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Xóa thất bại';
+                showToast(msg, 'error');
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        restCatModal = new bootstrap.Modal(document.getElementById('restCategoryModal'));
+
+        $('#restCategoryForm').on('submit', function (e) {
+            e.preventDefault();
+            const id = $('#restCatId').val();
+            const formData = new FormData(this);
+            const url = id ? '/api/category/updateCategory' : '/api/category/addCategory';
+            const method = id ? 'PUT' : 'POST';
+
+            $.ajax({
+                url: url,
+                type: method,
+                data: formData,
+                dataType: 'json',
+                cache: false,
+                contentType: false,
+                processData: false,
+                success: function (res) {
+                    showToast(res.message || 'Lưu thành công!');
+                    restCatModal.hide();
+                    loadRestCategories();
+                },
+                error: function (xhr) {
+                    const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Có lỗi xảy ra';
+                    showToast(msg, 'error');
+                }
+            });
+        });
+
+        loadRestCategories();
+    });
+</script>
+</body>
+</html>

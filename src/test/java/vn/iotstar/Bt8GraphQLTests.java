@@ -225,5 +225,21 @@ class Bt8GraphQLTests {
         mockMvc.perform(get("/admin/products"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("productsPage")));
+
+        mockMvc.perform(get("/rest/categories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/category")));
+
+        mockMvc.perform(get("/rest/products"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/product")));
+
+        mockMvc.perform(get("/api/category"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"status\":true")));
+
+        mockMvc.perform(get("/api/product"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"status\":true")));
     }
 }

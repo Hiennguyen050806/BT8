@@ -24,4 +24,16 @@ public class WebController {
         model.addAttribute("activePage", "products");
         return "products";
     }
+
+    @GetMapping("/rest/categories")
+    public String restCategories(Model model) {
+        model.addAttribute("activePage", "rest-categories");
+        return "rest-categories";
+    }
+
+    @GetMapping("/rest/products")
+    public String restProducts(Model model) {
+        model.addAttribute("activePage", "rest-products");
+        return "rest-products";
+    }
 }

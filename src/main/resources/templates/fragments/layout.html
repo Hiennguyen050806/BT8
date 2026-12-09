@@ -28,20 +28,53 @@
                         <i class="fa-solid fa-house me-1"></i>Trang chủ
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'categories'} ? 'active fw-semibold'" th:href="@{/admin/categories}">
-                        <i class="fa-solid fa-layer-group me-1"></i>Quản lý Category
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                       th:classappend="${activePage == 'rest-categories' or activePage == 'rest-products'} ? 'active fw-semibold'">
+                        <i class="fa-solid fa-plug me-1"></i>REST API (Mục 4)
                     </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/rest/categories}">
+                                <i class="fa-solid fa-layer-group me-2 text-primary"></i>CRUD Category (REST + AJAX)
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/rest/products}">
+                                <i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>CRUD Product (REST + AJAX)
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="/swagger-ui/index.html" target="_blank">
+                                <i class="fa-solid fa-book-open me-2 text-success"></i>Swagger 3 UI
+                            </a>
+                        </li>
+                    </ul>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:classappend="${activePage == 'products'} ? 'active fw-semibold'" th:href="@{/admin/products}">
-                        <i class="fa-solid fa-boxes-stacked me-1"></i>Quản lý Product
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                       th:classappend="${activePage == 'categories' or activePage == 'products'} ? 'active fw-semibold'">
+                        <i class="fa-solid fa-diagram-project me-1"></i>GraphQL (Mục 5)
                     </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/graphiql" target="_blank">
-                        <i class="fa-solid fa-terminal me-1"></i>GraphiQL
-                    </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/admin/categories}">
+                                <i class="fa-solid fa-layer-group me-2 text-primary"></i>Category (GraphQL + Phân trang)
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/admin/products}">
+                                <i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>Product (GraphQL + Phân trang)
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="/graphiql" target="_blank">
+                                <i class="fa-solid fa-terminal me-2 text-info"></i>GraphiQL Playground
+                            </a>
+                        </li>
+                    </ul>
                 </li>
             </ul>
             <div class="student-badge">

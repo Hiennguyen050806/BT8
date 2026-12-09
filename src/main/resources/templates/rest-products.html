@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+
+<head th:replace="~{fragments/layout :: head('REST API Product CRUD (Mục 4)')}"></head>
+
+<body>
+<nav th:replace="~{fragments/layout :: navbar(${activePage})}"></nav>
+
+<main class="container py-4">
+    <div class="section-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <span class="badge bg-success-subtle text-success mb-1">Mục 4 &bull; RESTful API + AJAX</span>
+                <h1 class="h4 fw-bold mb-1">
+                    <i class="fa-solid fa-boxes-stacked text-primary me-2"></i>CRUD Bảng Product (REST API + AJAX)
+                </h1>
+                <p class="text-muted small mb-0">
+                    Endpoint: <code>GET /api/product</code>, <code>POST /api/product/addProduct</code>,
+                    <code>PUT /api/product/updateProduct</code>, <code>DELETE /api/product/deleteProduct</code>
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/swagger-ui/index.html" target="_blank" class="btn btn-outline-success">
+                    <i class="fa-solid fa-book-open me-1"></i>Swagger 3
+                </a>
+                <button class="btn btn-primary" onclick="openRestCreateProductModal()">
+                    <i class="fa-solid fa-plus me-1"></i>Thêm Product AJAX
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th style="width: 80px;">Ảnh</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th class="text-end">Đơn giá</th>
+                    <th class="text-center">Giảm giá</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th style="width: 130px;" class="text-center">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody id="restProductTableBody">
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">Đang tải dữ liệu từ /api/product...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm / Sửa Product (REST API Multipart) -->
+<div class="modal fade" id="restProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="restProductForm" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="restProductModalTitle">Thêm Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="restProdId" name="productId">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="restProdName" class="form-label fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="restProdName" name="productName" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="restProdCategoryId" class="form-label fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                            <select class="form-select" id="restProdCategoryId" name="categoryId" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="restProdPrice" class="form-label fw-semibold">Đơn giá (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="restProdPrice" name="unitPrice" min="0" step="1000" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="restProdQty" class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="restProdQty" name="quantity" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="restProdDiscount" class="form-label fw-semibold">Giảm giá (%)</label>
+                            <input type="number" class="form-control" id="restProdDiscount" name="discount" min="0" max="100" step="0.5" value="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="restProdStatus" class="form-label fw-semibold">Trạng thái</label>
+                            <select class="form-select" id="restProdStatus" name="status">
+                                <option value="1">Đang bán</option>
+                                <option value="0">Ngừng bán</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="restProdImages" class="form-label fw-semibold">URL Hình ảnh</label>
+                            <input type="text" class="form-control" id="restProdImages" name="images" placeholder="https://... hoặc upload file bên dưới">
+                        </div>
+                        <div class="col-12">
+                            <label for="restProdImageFile" class="form-label fw-semibold">Hoặc upload ảnh sản phẩm</label>
+                            <input type="file" class="form-control" id="restProdImageFile" name="imageFile" accept="image/*">
+                        </div>
+                        <div class="col-12">
+                            <label for="restProdDesc" class="form-label fw-semibold">Mô tả <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="restProdDesc" name="description" rows="3" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu lại
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+    let restProdModal;
+    let restCategories = [];
+
+    function loadRestCategoryDropdown() {
+        return $.ajax({
+            url: '/api/category',
+            type: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                restCategories = res.body || [];
+                const $select = $('#restProdCategoryId');
+                $select.empty();
+                restCategories.forEach(c => {
+                    $select.append(`<option value="${c.categoryId}">${escapeHtml(c.categoryName)}</option>`);
+                });
+            }
+        });
+    }
+
+    function loadRestProducts() {
+        $.ajax({
+            url: '/api/product',
+            type: 'GET',
+            dataType: 'json',
+            success: function (res) {
+                const list = res.body || [];
+                const $tbody = $('#restProductTableBody');
+                $tbody.empty();
+                if (list.length === 0) {
+                    $tbody.html('<tr><td colspan="9" class="text-center py-4 text-muted">Chưa có sản phẩm nào.</td></tr>');
+                    return;
+                }
+                list.forEach(p => {
+                    const catName = p.category ? escapeHtml(p.category.categoryName) : '-';
+                    const statusHtml = p.status === 1
+                        ? '<span class="badge bg-success-subtle text-success">Đang bán</span>'
+                        : '<span class="badge bg-secondary-subtle text-secondary">Ngừng bán</span>';
+                    const tr = $(`
+                        <tr>
+                            <td class="fw-semibold">#${p.productId}</td>
+                            <td>
+                                <img src="${escapeHtml(resolveImageUrl(p.images))}" class="thumb-img" alt="img"
+                                     onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=No+Img'">
+                            </td>
+                            <td>
+                                <div class="fw-semibold">${escapeHtml(p.productName)}</div>
+                                <div class="text-muted small text-truncate" style="max-width: 240px;">${escapeHtml(p.description)}</div>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary">${catName}</span></td>
+                            <td class="text-end fw-bold text-danger">${formatVND(p.unitPrice)}</td>
+                            <td class="text-center">${p.discount}%</td>
+                            <td class="text-center">${p.quantity}</td>
+                            <td class="text-center">${statusHtml}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-warning me-1 btn-edit" title="Sửa">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-delete" title="Xóa">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                    tr.find('.btn-edit').on('click', () => openRestEditProductModal(p));
+                    tr.find('.btn-delete').on('click', () => deleteRestProduct(p.productId, p.productName));
+                    $tbody.append(tr);
+                });
+            },
+            error: function () {
+                showToast('Không thể tải danh sách Product từ REST API', 'error');
+            }
+        });
+    }
+
+    function openRestCreateProductModal() {
+        $('#restProductModalTitle').text('Thêm Product (REST API)');
+        $('#restProdId').val('');
+        $('#restProdName').val('');
+        $('#restProdPrice').val(1000000);
+        $('#restProdQty').val(10);
+        $('#restProdDiscount').val(0);
+        $('#restProdStatus').val('1');
+        $('#restProdImages').val('');
+        $('#restProdImageFile').val('');
+        $('#restProdDesc').val('');
+        if (restCategories.length > 0) {
+            $('#restProdCategoryId').val(restCategories[0].categoryId);
+        }
+        restProdModal.show();
+    }
+
+    function openRestEditProductModal(p) {
+        $('#restProductModalTitle').text('Cập nhật Product #' + p.productId);
+        $('#restProdId').val(p.productId);
+        $('#restProdName').val(p.productName);
+        $('#restProdPrice').val(p.unitPrice);
+        $('#restProdQty').val(p.quantity);
+        $('#restProdDiscount').val(p.discount);
+        $('#restProdStatus').val(String(p.status));
+        $('#restProdImages').val(p.images || '');
+        $('#restProdImageFile').val('');
+        $('#restProdDesc').val(p.description || '');
+        if (p.category) {
+            $('#restProdCategoryId').val(p.category.categoryId);
+        }
+        restProdModal.show();
+    }
+
+    function deleteRestProduct(id, name) {
+        if (!confirm(`Bạn có chắc muốn xóa Product "${name}"?`)) return;
+        $.ajax({
+            url: '/api/product/deleteProduct?productId=' + id,
+            type: 'DELETE',
+            dataType: 'json',
+            success: function (res) {
+                showToast(res.message || 'Xóa sản phẩm thành công!');
+                loadRestProducts();
+            },
+            error: function (xhr) {
+                const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Xóa thất bại';
+                showToast(msg, 'error');
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        restProdModal = new bootstrap.Modal(document.getElementById('restProductModal'));
+
+        $('#restProductForm').on('submit', function (e) {
+            e.preventDefault();
+            const id = $('#restProdId').val();
+            const formData = new FormData(this);
+            const url = id ? '/api/product/updateProduct' : '/api/product/addProduct';
+            const method = id ? 'PUT' : 'POST';
+
+            $.ajax({
+                url: url,
+                type: method,
+                data: formData,
+                dataType: 'json',
+                cache: false,
+                contentType: false,
+                processData: false,
+                success: function (res) {
+                    showToast(res.message || 'Lưu sản phẩm thành công!');
+                    restProdModal.hide();
+                    loadRestProducts();
+                },
+                error: function (xhr) {
+                    const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Có lỗi xảy ra';
+                    showToast(msg, 'error');
+                }
+            });
+        });
+
+        loadRestCategoryDropdown().then(() => loadRestProducts());
+    });
+</script>
+</body>
+</html>
